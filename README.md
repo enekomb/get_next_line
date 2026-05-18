@@ -41,3 +41,23 @@ cc -D BUFFER_SIZE=42 get_next_line.c get_next_line_utils.c main.c
 ## Skills
 
 `C` `Static Variables` `File Descriptors` `Memory Management` `Buffer Management`
+
+---
+
+## Academic Integrity
+
+This repository is shared for **educational and portfolio purposes only**.
+
+**For 42 students:**
+- Do not copy this code for your own project submissions
+- Use it as a reference to understand concepts and approaches
+- Write your own original solution — that is the only way to actually learn
+
+*42's core values are learning through practice, peer collaboration, and genuine problem-solving.*
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE) for details.
+Copyright (c) 2026 Eneko Muñoz Bordona
