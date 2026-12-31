@@ -1,43 +1,44 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   main.c                                             :+:      :+:    :+:   */
+/*   read_lines.c                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: emunoz <emunoz@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2023/02/09 11:49:41 by emunoz            #+#    #+#             */
-/*   Updated: 2023/03/18 20:38:16 by emunoz           ###   ########.fr       */
+/*   Created: 2023/02/14 12:00:00 by emunoz            #+#    #+#             */
+/*   Updated: 2026/12/31 18:00:00 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
-#include "get_next_line.c"
-#include "get_next_line_utils.c"
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 
-int	main(void)
+/* Shows a file, or what arrives by the keyboard, with its lines numbered. */
+int	main(int argc, char **argv)
 {
 	int		fd;
-	int		i;
+	int		number;
 	char	*line;
 
-	line = "";
-	i = 0;
-	fd = open("README.md", O_RDONLY);
+	fd = STDIN_FILENO;
+	if (argc > 1)
+		fd = open(argv[1], O_RDONLY);
+	if (fd < 0)
+	{
+		perror(argv[1]);
+		return (1);
+	}
+	number = 1;
+	line = get_next_line(fd);
 	while (line)
 	{
+		printf("%3d  %s", number++, line);
+		free(line);
 		line = get_next_line(fd);
-		printf("%s", line);
 	}
+	close(fd);
+	return (0);
 }
-
-/* int	main(void)
-{
-	int		fd;
-
-	char	*line;
-
-	line = "";
-	fd = open("README.md", O_RDONLY);
-	line = get_next_line(fd);
-	printf("%s", line);
-} */

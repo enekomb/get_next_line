@@ -1,63 +1,72 @@
-# get_next_line — File Descriptor Line Reader in C
+# get_next_line
 
-> 42 Urduliz — Common Core project
+**Reading a file line by line, when you can only ask for bytes.**
 
-A C function that reads a single line from a file descriptor each time it is called — like `fgets` but for any file descriptor (files, stdin, sockets).
+42 Urduliz · February 2023 · Solo · C, static variables
 
----
+## The brief
 
-## Prototype
+The system knows nothing about lines. You ask it for 42 bytes and it gives you 42 bytes: half a line, or three and a bit. The project
+is a function that gives one whole line each time it is called, without reading the entire file, and that works in the same way with
+a buffer of 1 byte or of a million.
 
-```c
-char *get_next_line(int fd);
+## My solution
+
+```
+file      one\ntwo\nthree
+read      one\ntw            a piece of the size of the buffer
+answer    one\n              up to the line break
+pending   tw                 waits for the next call
 ```
 
-Returns the next line (including `\n`) or `NULL` on EOF or error. Calling it in a loop reads the entire file line by line.
+1. **Read until there is a line break**, adding each piece to what was pending.
+2. **Cut there.** The line goes out, and the rest waits in a `static` variable, which is still there when the function is called again.
+3. **One place for each file.** Several files can be half read at the same time without mixing.
 
-## Usage
+If reading fails, what was pending is freed: the caller never gets half a line as if it were good.
 
-```c
-#include "get_next_line.h"
-
-int fd = open("file.txt", O_RDONLY);
-char *line;
-
-while ((line = get_next_line(fd)) != NULL)
-{
-    printf("%s", line);
-    free(line);
-}
-close(fd);
-```
-
-## How It Works
-
-Uses a **static buffer** to keep leftover data between calls. Reads in chunks of `BUFFER_SIZE` bytes (compile-time configurable), splits on `\n`, and returns one line at a time.
+## Try it
 
 ```bash
-cc -D BUFFER_SIZE=42 get_next_line.c get_next_line_utils.c main.c
+git clone https://github.com/enekomb/get_next_line.git
+cd get_next_line
+make
+./read_lines README.md
 ```
 
-## Skills
+`read_lines` shows a file with its lines numbered. Without a file it reads what you type, and ends with `Ctrl+D`. `make test` checks
+empty files, lines of 5,000 characters, two files at once and reading errors, with five sizes of buffer.
 
-`C` `Static Variables` `File Descriptors` `Memory Management` `Buffer Management`
+In your own program:
+
+```c
+line = get_next_line(fd);
+while (line)
+{
+	printf("%s", line);
+	free(line);
+	line = get_next_line(fd);
+}
+```
+
+| System | What you need |
+|---|---|
+| Linux | `sudo apt install build-essential git` on Debian or Ubuntu |
+| macOS | `xcode-select --install` |
+| Windows | [WSL](https://learn.microsoft.com/windows/wsl/install), and then the same as on Linux |
+
+## The code
+
+```
+get_next_line.c  Reads, cuts and keeps the rest
+text.c           Counts, copies and joins texts
+read_lines.c     Small program to try it
+test/            Checks with several sizes of buffer
+```
 
 ---
 
-## Academic Integrity
+After handing it in I have gone over it with the help of AI (Claude Code): it used to free the same memory twice if reading failed in the middle of a line, and it only kept one file at a time. If you are at 42, read it to understand it, but
+write your own: that is what the project is for.
 
-This repository is shared for **educational and portfolio purposes only**.
-
-**For 42 students:**
-- Do not copy this code for your own project submissions
-- Use it as a reference to understand concepts and approaches
-- Write your own original solution — that is the only way to actually learn
-
-*42's core values are learning through practice, peer collaboration, and genuine problem-solving.*
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE) for details.
-Copyright (c) 2026 Eneko Muñoz Bordona
+[MIT](LICENSE) · Eneko Muñoz Bordona

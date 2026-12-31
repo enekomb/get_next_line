@@ -5,79 +5,70 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: emunoz <emunoz@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2023/02/09 11:49:35 by emunoz            #+#    #+#             */
-/*   Updated: 2023/02/13 16:12:54 by emunoz           ###   ########.fr       */
+/*   Created: 2023/02/14 12:00:00 by emunoz            #+#    #+#             */
+/*   Updated: 2026/12/31 18:00:00 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
+#include <stdlib.h>
+#include <unistd.h>
 
-static char	*ft_line(char *line)
+static int	has_whole_line(char const *text)
 {
-	size_t	i;
-	char	*aux;
+	size_t	length;
 
-	i = 0;
-	while (line[i] != '\n' && line[i] != '\0')
-		i++;
-	if (line[i] == '\0')
-		return (0);
-	aux = ft_substr(line, i + 1, ft_strlen(line) - i);
-	if (*aux == '\0')
-	{
-		free(aux);
-		aux = NULL;
-	}
-	line[i + 1] = '\0';
-	return (aux);
+	length = count_line_characters(text);
+	return (length > 0 && text[length - 1] == '\n');
 }
 
-static char	*ft_read(int fd, char *buff, char *tmp)
+/* Adds pieces of the file to what was pending until there is a whole line,
+** or until the file ends. If something fails, nothing is kept. */
+static char	*read_until_line_ends(int fd, char *pending)
 {
-	char	*aux;
-	int		bytes;
+	char	*buffer;
+	ssize_t	bytes;
 
-	bytes = 1;
-	while (bytes != 0)
+	buffer = malloc((size_t)BUFFER_SIZE + 1);
+	bytes = -1;
+	if (buffer)
+		bytes = 1;
+	while (bytes > 0 && !has_whole_line(pending))
 	{
-		bytes = read(fd, buff, BUFFER_SIZE);
-		if (bytes == -1)
-			return (0);
-		else if (bytes == 0)
+		bytes = read(fd, buffer, BUFFER_SIZE);
+		if (bytes <= 0)
 			break ;
-		buff[bytes] = '\0';
-		if (!tmp)
-			tmp = ft_strdup("");
-		aux = tmp;
-		tmp = ft_strjoin(aux, buff);
-		free (aux);
-		aux = NULL;
-		if (ft_strchr(buff, '\n'))
-			break ;
+		buffer[bytes] = '\0';
+		pending = append_text(pending, buffer);
+		if (!pending)
+			bytes = -1;
 	}
-	return (tmp);
+	free(buffer);
+	if (bytes >= 0)
+		return (pending);
+	free(pending);
+	return (NULL);
 }
 
+/* What has been read after the line stays here for the next call. */
 char	*get_next_line(int fd)
 {
-	char		*buff;
+	static char	*pending[MAX_FILES];
+	char		*text;
 	char		*line;
-	static char	*tmp;
+	size_t		length;
 
-	if (fd < 0 || BUFFER_SIZE <= 0)
-		return (0);
-	buff = (char *)malloc((BUFFER_SIZE + 1) * sizeof(char));
-	if (!buff)
-		return (0);
-	line = ft_read(fd, buff, tmp);
-	free(buff);
-	buff = NULL;
-	if (!line)
-	{
-		free(tmp);
-		tmp = NULL;
-		return (0);
-	}
-	tmp = ft_line(line);
+	if (fd < 0 || fd >= MAX_FILES || BUFFER_SIZE <= 0)
+		return (NULL);
+	text = read_until_line_ends(fd, pending[fd]);
+	pending[fd] = NULL;
+	if (!text)
+		return (NULL);
+	length = count_line_characters(text);
+	line = copy_characters(text, length);
+	if (line && text[length])
+		pending[fd] = copy_characters(text + length,
+				count_characters(text + length));
+	free(text);
 	return (line);
 }
